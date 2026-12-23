@@ -1013,9 +1013,10 @@ async function loadOwnPhoto(){
 }
 
 function openPhotoLightbox(){
-  if(!CURRENT_PHOTO_URL) return; // nothing to zoom into if it's just initials
-  document.getElementById('photoLightboxImg').src = CURRENT_PHOTO_URL;
-  document.getElementById('photoLightbox').classList.add('open');
+  // Opening the avatar opens the same lightweight editor, so rotation and
+  // reframing are available immediately instead of showing a view-only image.
+  if(!CURRENT_PHOTO_URL) return;
+  void openEditPhotoModal();
 }
 function closePhotoLightbox(event){
   if(event) event.stopPropagation();
