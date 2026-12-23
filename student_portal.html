@@ -155,29 +155,39 @@ button,input,textarea,select{font:inherit}
 [data-i18n-switcher]{position:relative;max-width:100%}
 .sidebar [data-i18n-switcher],.portal-topbar [data-i18n-switcher]{overflow:visible}
 @media(max-width:620px){.student-command{grid-template-columns:1fr;padding:19px}.student-command .command-actions .btn{width:100%}.quick-stats,.theme-grid{grid-template-columns:1fr}.welcome{padding:22px}.catalog-art::after{font-size:22px}.navbtn:hover,.navbtn.active{transform:none}}
-.crop-overlay{display:none;position:fixed;inset:0;background:rgba(7,17,28,.62);z-index:9999;align-items:center;justify-content:center;padding:20px}
+.crop-overlay{display:none;position:fixed;inset:0;background:rgba(7,17,28,.72);z-index:9999;align-items:center;justify-content:center;padding:16px}
 .crop-overlay.open{display:flex}
-.crop-modal{background:var(--panel-strong);border-radius:20px;width:100%;max-width:480px;box-shadow:0 30px 90px rgba(0,0,0,.35);overflow:hidden}
-.crop-modal-head{padding:16px 20px;border-bottom:1px solid var(--line)}
+.crop-modal{display:flex;flex-direction:column;background:var(--panel-strong);border:1px solid var(--line);border-radius:20px;width:100%;max-width:480px;max-height:calc(100dvh - 32px);box-shadow:0 30px 90px rgba(0,0,0,.35);overflow:hidden}
+.crop-modal-head{flex:0 0 auto;padding:16px 20px;border-bottom:1px solid var(--line)}
 .crop-modal-head h3{margin:0;font-family:var(--head);font-size:18px;font-weight:700}
 .crop-modal-head p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
-.crop-stage{height:320px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;touch-action:none}
-.crop-stage canvas{display:block;cursor:grab;border-radius:50%;box-shadow:0 0 0 2000px rgba(0,0,0,.72)}
+.crop-stage{height:min(320px,42dvh);min-height:220px;flex:1 1 auto;background:#1a1a1a;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;touch-action:none}
+.crop-stage canvas{display:block;width:min(300px,calc(100vw - 80px));height:auto;aspect-ratio:1;cursor:grab;border-radius:50%;box-shadow:0 0 0 2000px rgba(0,0,0,.72);touch-action:none}
 .crop-stage canvas:active{cursor:grabbing}
 .crop-stage canvas.hidden{display:none}
 .crop-empty{display:none;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,.55);font-size:12.5px}
 .crop-empty.show{display:flex}
-.crop-controls{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
-.crop-controls button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel-strong);cursor:pointer;font-size:15px;color:var(--text)}
+.crop-controls{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.crop-controls button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel-strong);cursor:pointer;font-size:17px;color:var(--text);touch-action:manipulation}
 .crop-controls button:hover{border-color:var(--primary)}
 .crop-controls button:disabled{opacity:.4;cursor:not-allowed}
 .crop-controls .spacer{flex:1}
 .crop-controls button.upload{width:auto;padding:0 12px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px}
-.crop-actions{display:flex;gap:10px;padding:14px 20px 20px}
-.crop-actions button{flex:1;padding:11px;border-radius:999px;border:0;font-weight:800;font-size:13.5px;cursor:pointer}
+.crop-actions{flex:0 0 auto;display:flex;gap:10px;padding:12px 16px 16px}
+.crop-actions button{flex:1;padding:11px;border-radius:999px;border:0;font-weight:800;font-size:13.5px;cursor:pointer;touch-action:manipulation}
 .crop-actions .cancel{background:var(--panel-strong);border:1px solid var(--line);color:var(--text)}
 .crop-actions .save{background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff}
 .crop-actions button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:520px){
+  .crop-overlay{padding:8px}
+  .crop-modal{max-height:calc(100dvh - 16px);border-radius:16px}
+  .crop-modal-head{padding:12px 14px}
+  .crop-stage{height:min(42dvh,300px);min-height:190px}
+  .crop-controls{gap:6px;padding:10px}
+  .crop-controls button{width:36px;height:36px}
+  .crop-controls button.upload{padding:0 9px;font-size:11px}
+  .crop-actions{padding:10px 12px 12px}
+}
 
 /* ── Refund request modal + confirmation toast ── */
 .refund-overlay{display:none;position:fixed;inset:0;background:rgba(7,17,28,.62);z-index:9999;align-items:center;justify-content:center;padding:20px}
@@ -1003,9 +1013,10 @@ async function loadOwnPhoto(){
 }
 
 function openPhotoLightbox(){
-  if(!CURRENT_PHOTO_URL) return; // nothing to zoom into if it's just initials
-  document.getElementById('photoLightboxImg').src = CURRENT_PHOTO_URL;
-  document.getElementById('photoLightbox').classList.add('open');
+  // Opening the avatar opens the same lightweight editor, so rotation and
+  // reframing are available immediately instead of showing a view-only image.
+  if(!CURRENT_PHOTO_URL) return;
+  void openEditPhotoModal();
 }
 function closePhotoLightbox(event){
   if(event) event.stopPropagation();
@@ -1037,113 +1048,136 @@ async function removeProfilePhoto(){
 // "Upload new photo" inside the modal is what reaches for a different file.
 let cropOriginalFile = null;
 let cropImg = null;
+let cropSourceObjectUrl = null;
 const CROP_BOX = 300;
 const cropState = { scale: 1, minScale: 1, maxScale: 4, rotation: 0, offsetX: 0, offsetY: 0 };
 let cropDrag = null;
+let cropPinch = null;
+let cropInteractionsBound = false;
 
 async function openEditPhotoModal(){
-  document.getElementById('cropOverlay').classList.add('open');
-  cropOriginalFile = null;
-  // Always obtain a fresh signed URL for the pristine original before editing.
-  // Signed download URLs expire, so reusing an old URL was one reason an
-  // existing photo could reopen incorrectly after it had been saved.
+  const overlay=document.getElementById('cropOverlay');
+  overlay.classList.add('open');
+  cropOriginalFile=null;
+  cropImg=null;
+  showCropLoadingState('Loading your original photo…');
   try{
-    let source = null;
+    let source=null;
     if(CURRENT_ORIGINAL_OBJECT_ID){
-      source = await OdysseyStorage.getViewUrl(CURRENT_ORIGINAL_OBJECT_ID);
-      CURRENT_ORIGINAL_URL = source;
+      source=await OdysseyStorage.getViewUrl(CURRENT_ORIGINAL_OBJECT_ID);
+      CURRENT_ORIGINAL_URL=source;
     }else if(CURRENT_PHOTO_OBJECT_ID){
-      source = await OdysseyStorage.getViewUrl(CURRENT_PHOTO_OBJECT_ID);
-      CURRENT_PHOTO_URL = source;
+      CURRENT_PHOTO_URL=await OdysseyStorage.getViewUrl(CURRENT_PHOTO_OBJECT_ID);
+      const copy=await OdysseyStorage.cloneObject(CURRENT_PHOTO_OBJECT_ID,'profile_image_original',false);
+      CURRENT_ORIGINAL_OBJECT_ID=copy.id;
+      CURRENT_ORIGINAL_URL=await OdysseyStorage.getViewUrl(copy.id);
+      source=CURRENT_ORIGINAL_URL;
     }
-    if(source) await loadImageIntoCropper(source, true);
+    if(source) await loadImageIntoCropper(source,true);
     else showCropEmptyState();
   }catch(error){
-    console.warn('Could not refresh the profile photo for editing.', error);
+    console.warn('Could not refresh or preserve the profile photo for editing.',error);
     showCropEmptyState();
-    profilePhotoStatus.textContent = 'Could not load the saved photo for editing. Please try again.';
+    profilePhotoStatus.textContent='Could not load or safely preserve the saved photo. Please try again.';
   }
 }
 
-profilePhoto.addEventListener('change', event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  const validTypes = ['image/jpeg', 'image/png'];
-  if (!validTypes.includes(file.type) || !/\.(jpe?g|png)$/i.test(file.name)) {
-    profilePhotoStatus.textContent = 'Please upload a JPG or PNG image only.';
-    profilePhoto.value = '';
+profilePhoto.addEventListener('change',async event=>{
+  const file=event.target.files&&event.target.files[0];
+  if(!file)return;
+  const validTypes=['image/jpeg','image/png'];
+  if(!validTypes.includes(file.type)||!/\.(jpe?g|png)$/i.test(file.name)){
+    profilePhotoStatus.textContent='Please upload a JPG or PNG image only.';
+    profilePhoto.value='';
     return;
   }
-  if (file.size > 2 * 1024 * 1024) {
-    profilePhotoStatus.textContent = 'Profile photo must be 2 MB or smaller.';
-    profilePhoto.value = '';
+  if(file.size>2*1024*1024){
+    profilePhotoStatus.textContent='Profile photo must be 2 MB or smaller.';
+    profilePhoto.value='';
     return;
   }
-  cropOriginalFile = file;
-  const reader = new FileReader();
-  reader.onload = () => loadImageIntoCropper(reader.result, false);
-  reader.readAsDataURL(file);
+  document.getElementById('cropOverlay').classList.add('open');
+  cropOriginalFile=file;
+  showCropLoadingState('Preparing your photo…');
+  if(cropSourceObjectUrl)URL.revokeObjectURL(cropSourceObjectUrl);
+  cropSourceObjectUrl=URL.createObjectURL(file);
+  const loaded=await loadImageIntoCropper(cropSourceObjectUrl,false);
+  if(!loaded)profilePhotoStatus.textContent='The selected image could not be previewed. Please choose another JPG or PNG.';
 });
 
 function setCropControlsEnabled(enabled){
   ['cropRotateLeft','cropRotateRight','cropZoomOut','cropZoomIn','cropResetBtn','cropSaveBtn'].forEach(id=>{
-    const el=document.getElementById(id); if(el) el.disabled=!enabled;
+    const el=document.getElementById(id);if(el)el.disabled=!enabled;
   });
 }
+function showCropLoadingState(message){
+  const canvas=document.getElementById('cropCanvas');
+  const empty=document.getElementById('cropEmpty');
+  if(canvas)canvas.classList.add('hidden');
+  if(empty){empty.classList.add('show');empty.querySelector('span').textContent=message||'Loading photo…';}
+  const hint=document.getElementById('cropModalHint');
+  if(hint)hint.textContent='Please wait while the photo is prepared.';
+  setCropControlsEnabled(false);
+}
 function showCropEmptyState(){
-  document.getElementById('cropCanvas').classList.add('hidden');
-  document.getElementById('cropEmpty').classList.add('show');
-  document.getElementById('cropModalHint').textContent='Upload a photo to start editing.';
+  const canvas=document.getElementById('cropCanvas');
+  const empty=document.getElementById('cropEmpty');
+  if(canvas)canvas.classList.add('hidden');
+  if(empty){empty.classList.add('show');empty.querySelector('span').textContent='No photo yet';}
+  const hint=document.getElementById('cropModalHint');
+  if(hint)hint.textContent='Upload a photo to start editing.';
   setCropControlsEnabled(false);
 }
 
 // isRemote=true for the account's existing photo (already-hosted URL,
 // possibly cross-origin) vs false for a freshly chosen local file (data
 // URL, always same-origin-safe). Both end up as the same in-canvas editor.
-async function loadImageIntoCropper(src, isRemote){
-  cropState.scale = 1; cropState.rotation = 0; cropState.offsetX = 0; cropState.offsetY = 0;
-  cropImg = new Image();
-
-  let imageSource = src;
-  let temporaryObjectUrl = null;
-
+async function loadImageIntoCropper(src,isRemote){
+  cropState.scale=1;cropState.rotation=0;cropState.offsetX=0;cropState.offsetY=0;
+  cropImg=null;
+  const image=new Image();
+  let imageSource=src;
+  let temporaryObjectUrl=(!isRemote&&typeof src==='string'&&src.startsWith('blob:'))?src:null;
   if(isRemote){
-    // Convert the signed remote response into a local blob URL before drawing
-    // to canvas. This keeps the editor canvas origin-clean and prevents a
-    // previously saved crop from becoming non-editable because of storage CORS.
     try{
-      const response = await fetch(src, { credentials: 'omit', cache: 'no-store' });
-      if(!response.ok) throw new Error(`Photo download failed (${response.status}).`);
-      const blob = await response.blob();
-      temporaryObjectUrl = URL.createObjectURL(blob);
-      imageSource = temporaryObjectUrl;
+      const response=await fetch(src,{credentials:'omit',cache:'no-store'});
+      if(!response.ok)throw new Error(`Photo download failed (${response.status}).`);
+      const blob=await response.blob();
+      if(!blob.type.startsWith('image/'))throw new Error('The stored file is not a valid image.');
+      temporaryObjectUrl=URL.createObjectURL(blob);
+      imageSource=temporaryObjectUrl;
     }catch(fetchError){
-      // A direct image load is retained as a compatibility fallback. If the
-      // storage host permits image display but not canvas reads, saveCroppedPhoto
-      // will fail safely rather than overwriting the original.
-      console.warn('Could not localize the saved photo before editing; using direct image fallback.', fetchError);
-      cropImg.crossOrigin = 'anonymous';
+      console.warn('Could not localize the saved photo before editing; trying the signed image URL.',fetchError);
+      image.crossOrigin='anonymous';
+      temporaryObjectUrl=null;
     }
   }
-
-  return await new Promise((resolve) => {
-    cropImg.onload = () => {
-      if(temporaryObjectUrl) URL.revokeObjectURL(temporaryObjectUrl);
+  return await new Promise(resolve=>{
+    image.onload=()=>{
+      cropImg=image;
+      if(temporaryObjectUrl){
+        URL.revokeObjectURL(temporaryObjectUrl);
+        if(temporaryObjectUrl===cropSourceObjectUrl)cropSourceObjectUrl=null;
+      }
       document.getElementById('cropEmpty').classList.remove('show');
       document.getElementById('cropCanvas').classList.remove('hidden');
-      document.getElementById('cropModalHint').textContent='Drag to reposition, scroll or pinch to zoom.';
+      document.getElementById('cropModalHint').textContent='Drag to reposition. Use pinch or the controls to zoom.';
       setCropControlsEnabled(true);
+      cropClampOffsets();
       cropDrawStage();
       resolve(true);
     };
-    cropImg.onerror = () => {
-      if(temporaryObjectUrl) URL.revokeObjectURL(temporaryObjectUrl);
-      cropImg = null;
-      profilePhotoStatus.textContent = 'That image could not be opened. Please try another photo.';
+    image.onerror=()=>{
+      if(temporaryObjectUrl){
+        URL.revokeObjectURL(temporaryObjectUrl);
+        if(temporaryObjectUrl===cropSourceObjectUrl)cropSourceObjectUrl=null;
+      }
+      cropImg=null;
+      profilePhotoStatus.textContent='That image could not be opened. Please try another photo.';
       showCropEmptyState();
       resolve(false);
     };
-    cropImg.src = imageSource;
+    image.src=imageSource;
   });
 }
 
@@ -1161,6 +1195,8 @@ function cropDrawInto(ctx, boxSize, offX, offY, scale, rotation){
   const drawW = iw * baseScale * scale, drawH = ih * baseScale * scale;
   ctx.save();
   ctx.clearRect(0, 0, boxSize, boxSize);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, boxSize, boxSize);
   ctx.translate(boxSize / 2 + offX, boxSize / 2 + offY);
   ctx.rotate(rotation * Math.PI / 180);
   ctx.drawImage(cropImg, -drawW / 2, -drawH / 2, drawW, drawH);
@@ -1180,43 +1216,83 @@ function cropClampOffsets(){
   const rotated90 = ((Math.round(cropState.rotation / 90) % 2) + 2) % 2 === 1;
   const coverW = rotated90 ? ih : iw, coverH = rotated90 ? iw : ih;
   const baseScale = Math.max(CROP_BOX / coverW, CROP_BOX / coverH);
-  const drawW = iw * baseScale * cropState.scale, drawH = ih * baseScale * cropState.scale;
+  const drawW = (rotated90 ? ih : iw) * baseScale * cropState.scale;
+  const drawH = (rotated90 ? iw : ih) * baseScale * cropState.scale;
   const maxX = Math.max(0, (drawW - CROP_BOX) / 2);
   const maxY = Math.max(0, (drawH - CROP_BOX) / 2);
   cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
   cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
 }
 
-(function setUpCropDragAndZoom(){
-  const canvas = document.getElementById('cropCanvas');
-  if(!canvas) return;
-  canvas.addEventListener('pointerdown', e => {
-    if(!cropImg) return;
-    cropDrag = { startX: e.clientX, startY: e.clientY, offX: cropState.offsetX, offY: cropState.offsetY };
+function setUpCropDragAndZoom(){
+  const canvas=document.getElementById('cropCanvas');
+  if(!canvas||cropInteractionsBound)return;
+  cropInteractionsBound=true;
+  const pointers=new Map();
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const canvasDelta=(dx,dy)=>{
+    const rect=canvas.getBoundingClientRect();
+    return {x:dx*(canvas.width/(rect.width||canvas.width)),y:dy*(canvas.height/(rect.height||canvas.height))};
+  };
+  canvas.addEventListener('pointerdown',e=>{
+    if(!cropImg)return;
     canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1){
+      cropDrag={startX:e.clientX,startY:e.clientY,offX:cropState.offsetX,offY:cropState.offsetY};
+      cropPinch=null;
+    }else if(pointers.size===2){
+      const pts=[...pointers.values()];
+      cropPinch={distance:distance(pts[0],pts[1]),scale:cropState.scale};
+      cropDrag=null;
+    }
   });
-  canvas.addEventListener('pointermove', e => {
-    if(!cropDrag) return;
-    cropState.offsetX = cropDrag.offX + (e.clientX - cropDrag.startX);
-    cropState.offsetY = cropDrag.offY + (e.clientY - cropDrag.startY);
-    cropClampOffsets();
-    cropDrawStage();
+  canvas.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId)||!cropImg)return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size>=2){
+      const pts=[...pointers.values()];
+      if(!cropPinch)cropPinch={distance:distance(pts[0],pts[1]),scale:cropState.scale};
+      const nextDistance=distance(pts[0],pts[1]);
+      if(cropPinch.distance>0){
+        cropState.scale=Math.max(cropState.minScale,Math.min(cropState.maxScale,cropPinch.scale*nextDistance/cropPinch.distance));
+        cropClampOffsets();cropDrawStage();
+      }
+      return;
+    }
+    if(cropDrag){
+      const delta=canvasDelta(e.clientX-cropDrag.startX,e.clientY-cropDrag.startY);
+      cropState.offsetX=cropDrag.offX+delta.x;
+      cropState.offsetY=cropDrag.offY+delta.y;
+      cropClampOffsets();cropDrawStage();
+    }
   });
-  const endDrag = () => { cropDrag = null; };
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', endDrag);
-  canvas.addEventListener('wheel', e => {
-    if(!cropImg) return;
+  const endPointer=e=>{
+    pointers.delete(e.pointerId);
+    if(pointers.size===1){
+      const point=[...pointers.values()][0];
+      cropDrag={startX:point.x,startY:point.y,offX:cropState.offsetX,offY:cropState.offsetY};
+      cropPinch=null;
+    }else if(!pointers.size){cropDrag=null;cropPinch=null;}
+  };
+  canvas.addEventListener('pointerup',endPointer);
+  canvas.addEventListener('pointercancel',endPointer);
+  canvas.addEventListener('lostpointercapture',endPointer);
+  canvas.addEventListener('wheel',e=>{
+    if(!cropImg)return;
     e.preventDefault();
-    cropZoom(e.deltaY < 0 ? 0.08 : -0.08);
-  }, { passive: false });
-})();
+    cropZoom(e.deltaY<0?0.08:-0.08);
+  },{passive:false});
+}
 
 function closeCropModal(){
   document.getElementById('cropOverlay').classList.remove('open');
-  cropImg = null;
-  profilePhoto.value = '';
-  cropOriginalFile = null;
+  cropImg=null;
+  cropDrag=null;
+  cropPinch=null;
+  profilePhoto.value='';
+  cropOriginalFile=null;
+  if(cropSourceObjectUrl){URL.revokeObjectURL(cropSourceObjectUrl);cropSourceObjectUrl=null;}
 }
 
 function cropRotate(deg){
@@ -1238,85 +1314,78 @@ function cropReset(){
 }
 
 async function saveCroppedPhoto(){
-  if (!cropImg) return;
-  const saveBtn = document.getElementById('cropSaveBtn');
-  saveBtn.disabled = true;
-  saveBtn.textContent = 'Saving…';
+  if(!cropImg)return;
+  const saveBtn=document.getElementById('cropSaveBtn');
+  if(saveBtn.disabled)return;
+  saveBtn.disabled=true;
+  saveBtn.textContent='Saving…';
+  profilePhotoStatus.textContent='Preparing and securely saving your photo…';
 
-  const EXPORT_SIZE = 512;
-  const exportCanvas = document.createElement('canvas');
-  exportCanvas.width = EXPORT_SIZE; exportCanvas.height = EXPORT_SIZE;
-  const ratio = EXPORT_SIZE / CROP_BOX;
-  const outputType = cropOriginalFile && cropOriginalFile.type === 'image/png' ? 'image/png' : 'image/jpeg';
-  const outputName = cropOriginalFile ? cropOriginalFile.name : 'profile-photo.jpg';
+  let newOriginalObject=null;
+  let displayObject=null;
+  const previousDisplayId=CURRENT_PHOTO_OBJECT_ID;
+  const previousDisplayUrl=CURRENT_PHOTO_URL;
+  const previousOriginalId=CURRENT_ORIGINAL_OBJECT_ID;
+  const newOriginalFile=cropOriginalFile;
 
-  let blob;
   try{
-    cropDrawInto(exportCanvas.getContext('2d'), EXPORT_SIZE, cropState.offsetX * ratio, cropState.offsetY * ratio, cropState.scale, cropState.rotation);
-    blob = await new Promise((resolve, reject) => exportCanvas.toBlob(b => b ? resolve(b) : reject(new Error('empty export')), outputType, 0.92));
-  }catch(error){
-    // Most likely a CORS-tainted canvas from re-editing the existing hosted
-    // photo without the storage bucket sending the right CORS headers -
-    // the one case a from-scratch upload always avoids, since a freshly
-    // chosen local file is read as a same-origin data URL.
-    saveBtn.disabled = false; saveBtn.textContent = 'Save photo';
-    profilePhotoStatus.textContent = 'Could not process this photo directly - please use "Upload new photo" and try again.';
-    return;
-  }
+    const exportCanvas=document.createElement('canvas');
+    const exportSize=512;
+    exportCanvas.width=exportSize;
+    exportCanvas.height=exportSize;
+    const ctx=exportCanvas.getContext('2d',{alpha:false});
+    if(!ctx)throw new Error('Your browser could not create the image editor canvas.');
+    ctx.fillStyle='#ffffff';
+    ctx.fillRect(0,0,exportSize,exportSize);
+    const ratio=exportSize/CROP_BOX;
+    cropDrawInto(ctx,exportSize,cropState.offsetX*ratio,cropState.offsetY*ratio,cropState.scale,cropState.rotation);
+    const blob=await new Promise((resolve,reject)=>{
+      exportCanvas.toBlob(result=>result?resolve(result):reject(new Error('The edited image could not be exported.')),'image/jpeg',0.88);
+    });
+    if(!blob.size)throw new Error('The edited image is empty.');
+    const croppedFile=new File([blob],'odyssey-profile-photo.jpg',{type:'image/jpeg',lastModified:Date.now()});
 
-  const croppedFile = new File([blob], outputName, { type: outputType });
-  const previousDisplayId = CURRENT_PHOTO_OBJECT_ID;
-  const previousDisplayUrl = CURRENT_PHOTO_URL;
-  const previousOriginalId = CURRENT_ORIGINAL_OBJECT_ID;
-  const newOriginalFile = cropOriginalFile; // set only when "Upload new photo" was used this session
-  document.getElementById('cropOverlay').classList.remove('open');
-  // Keep cropImg alive until the pristine-source migration below has had a
-  // chance to capture it.
-  saveBtn.disabled = false;
-  saveBtn.textContent = 'Save photo';
-  profilePhoto.value = '';
-  cropOriginalFile = null;
-
-  profilePhotoStatus.textContent = 'Syncing to your account…';
-  try{
-    // Never replace the display photo until a pristine source is safely stored.
-    // This makes the edit operation reversible instead of destructively baking
-    // the zoom into the only copy.
+    // Keep existing account references intact until both replacement uploads succeed.
     if(newOriginalFile){
-      const originalObject = await OdysseyStorage.uploadFile(newOriginalFile, { purpose: 'profile_image_original', publicRead: false });
-      CURRENT_ORIGINAL_OBJECT_ID = originalObject.id;
-      CURRENT_ORIGINAL_URL = await OdysseyStorage.getViewUrl(originalObject.id);
-      if(previousOriginalId && previousOriginalId !== originalObject.id){
-        OdysseyStorage.deleteObject(previousOriginalId).catch(()=>{});
-      }
-    }else if(!CURRENT_ORIGINAL_OBJECT_ID){
-      // loadOwnPhoto normally creates this copy. Keep a hard safety stop here
-      // so a CORS/export failure can never turn a reversible edit into a
-      // destructive overwrite.
-      throw new Error('The original profile photo could not be preserved. Please reopen the editor or upload the photo again.');
+      newOriginalObject=await OdysseyStorage.uploadFile(newOriginalFile,{purpose:'profile_image_original',publicRead:false});
+    }else if(!previousOriginalId){
+      throw new Error('The original photo is not safely preserved yet. Close the editor, reopen it, and try again.');
     }
 
-    const object = await OdysseyStorage.uploadFile(croppedFile, { purpose: 'profile_image', publicRead: !profilePrivate.checked });
-    CURRENT_PHOTO_OBJECT_ID = object.id;
-    const previewUrl = URL.createObjectURL(croppedFile);
-    CURRENT_PHOTO_URL = previewUrl;
-    renderStudentPhoto(CURRENT_PROFILE?.full_name, previewUrl);
-    try{ CURRENT_PHOTO_URL = await OdysseyStorage.getViewUrl(object.id); renderStudentPhoto(CURRENT_PROFILE?.full_name, CURRENT_PHOTO_URL); }catch(viewError){ console.warn('Could not refresh saved profile photo URL.',viewError); }
-    setTimeout(()=>URL.revokeObjectURL(previewUrl),30000);
-    if(previousDisplayId && previousDisplayId !== object.id){
-      OdysseyStorage.deleteObject(previousDisplayId).catch(()=>{});
+    displayObject=await OdysseyStorage.uploadFile(croppedFile,{purpose:'profile_image',publicRead:!profilePrivate.checked});
+    const newDisplayUrl=await OdysseyStorage.getViewUrl(displayObject.id);
+    let newOriginalUrl=CURRENT_ORIGINAL_URL;
+    if(newOriginalObject)newOriginalUrl=await OdysseyStorage.getViewUrl(newOriginalObject.id);
+
+    CURRENT_PHOTO_OBJECT_ID=displayObject.id;
+    CURRENT_PHOTO_URL=newDisplayUrl;
+    if(newOriginalObject){
+      CURRENT_ORIGINAL_OBJECT_ID=newOriginalObject.id;
+      CURRENT_ORIGINAL_URL=newOriginalUrl;
+    }
+    renderStudentPhoto(CURRENT_PROFILE?.full_name,CURRENT_PHOTO_URL);
+
+    if(previousDisplayId&&previousDisplayId!==displayObject.id){
+      OdysseyStorage.deleteObject(previousDisplayId).catch(error=>console.warn('Old profile image cleanup deferred.',error));
+    }
+    if(newOriginalObject&&previousOriginalId&&previousOriginalId!==newOriginalObject.id){
+      OdysseyStorage.deleteObject(previousOriginalId).catch(error=>console.warn('Old original image cleanup deferred.',error));
     }
 
-    profilePhotoStatus.textContent = 'Profile photo saved. You can reopen Edit and zoom back out to the full original.';
+    profilePhotoStatus.textContent='Profile photo saved. You can reopen the editor to change the crop, rotation, or zoom.';
+    closeCropModal();
   }catch(error){
-    CURRENT_PHOTO_URL = previousDisplayUrl;
-    CURRENT_PHOTO_OBJECT_ID = previousDisplayId;
-    renderStudentPhoto(CURRENT_PROFILE?.full_name, previousDisplayUrl);
-    profilePhotoStatus.textContent = 'Photo was not replaced: ' + (error?.message || 'Could not save the edited photo.');
-  }finally{
-    cropImg = null;
+    if(displayObject?.id&&displayObject.id!==CURRENT_PHOTO_OBJECT_ID)OdysseyStorage.deleteObject(displayObject.id).catch(()=>{});
+    if(newOriginalObject?.id&&newOriginalObject.id!==CURRENT_ORIGINAL_OBJECT_ID)OdysseyStorage.deleteObject(newOriginalObject.id).catch(()=>{});
+    CURRENT_PHOTO_URL=previousDisplayUrl;
+    CURRENT_PHOTO_OBJECT_ID=previousDisplayId;
+    renderStudentPhoto(CURRENT_PROFILE?.full_name,previousDisplayUrl);
+    profilePhotoStatus.textContent='Photo was not replaced: '+(error?.message||'Could not save the edited photo.');
+    saveBtn.disabled=false;
+    saveBtn.textContent='Save photo';
   }
 }
+
 async function applyPrivacyPreferences(profile){
   const cookiePrefs = profile?.cookie_preferences || {};
   const notifPrefs = profile?.notification_preferences || {};
@@ -1715,6 +1784,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   window.addEventListener('resize',()=>{if(window.innerWidth>1000)closeDrawer()});
 });
 document.addEventListener('DOMContentLoaded',async()=>{
+  setUpCropDragAndZoom();
   const mode=localStorage.getItem('odyssey_portal_mode')||'light';
   const scheme=localStorage.getItem('odyssey_portal_scheme')||'';
   document.documentElement.dataset.theme=mode;document.body.dataset.theme=mode;
