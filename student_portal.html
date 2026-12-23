@@ -1194,6 +1194,8 @@ function cropDrawInto(ctx, boxSize, offX, offY, scale, rotation){
   const drawW = iw * baseScale * scale, drawH = ih * baseScale * scale;
   ctx.save();
   ctx.clearRect(0, 0, boxSize, boxSize);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, boxSize, boxSize);
   ctx.translate(boxSize / 2 + offX, boxSize / 2 + offY);
   ctx.rotate(rotation * Math.PI / 180);
   ctx.drawImage(cropImg, -drawW / 2, -drawH / 2, drawW, drawH);
